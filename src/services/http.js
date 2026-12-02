@@ -97,32 +97,21 @@ function formDataToBuffer(form) {
     });
 }
 
+// One response header. fetch and axios headers have get(); an axios response rebuilt by an
+// application interceptor can carry a plain object instead. headers must be an object.
+const headerOf = (headers, name) => (typeof headers.get === 'function' ? headers.get(name) : headers[name]);
+
+// CKO response headers of a fetch or an axios response.
 function getResponseHeaders(response) {
-    const requestId = response.headers.get(REQUEST_ID_HEADER) || response.headers.get('request-id');
-    const version = response.headers.get(API_VERSION_HEADER) || response.headers.get('version');
-    const etag = response.headers.get(ETAG_HEADER);
+    const { headers } = response;
+    const requestId = requestIdOf(headers);
+    const version = headerOf(headers, API_VERSION_HEADER) || headerOf(headers, 'version');
+    const etag = headerOf(headers, ETAG_HEADER);
     return {
         'cko-request-id': requestId || '',
         'cko-version': version || '',
         'etag': etag || '',
     };
-}
-
-function getResponseAxiosHeaders(response) {
-    // Return CKO response headers when available
-
-    if (REQUEST_ID_HEADER in response.headers) {
-        const requestId = response.headers[REQUEST_ID_HEADER] || response.headers['request-id'];
-        const version = response.headers[API_VERSION_HEADER] || response.headers.version;
-        const etag = response.headers[ETAG_HEADER];
-        return {
-            'cko-request-id': requestId ? requestId[0] : '',
-            'cko-version': version ? version[0] : '',
-            'etag': etag ? etag[0] : '',
-        };
-    }
-
-    return {};
 }
 
 function buildAxiosResponse(config, response) {
@@ -135,7 +124,7 @@ function buildAxiosResponse(config, response) {
     return {
         status: response.status,
         json: response.data,
-        headers: getResponseAxiosHeaders(response),
+        headers: getResponseHeaders(response),
     };
 }
 
@@ -209,8 +198,9 @@ const AXIOS_SUCCESS_ONLY_POLICY = {
 // Body of the errors of the response policy: the status, and the request id when the API sent one.
 const statusOnlyBody = (status, requestId) => (requestId ? { status, request_id: requestId } : { status });
 
-// The request id of a 3xx response: both clients give its headers with get().
-const requestIdOf = (headers) => headers?.get?.(REQUEST_ID_HEADER) || headers?.get?.('request-id') || undefined;
+// The request id of a response, if it has headers (see headerOf).
+const requestIdOf = (headers) =>
+    (headers && (headerOf(headers, REQUEST_ID_HEADER) || headerOf(headers, 'request-id'))) || undefined;
 
 // A 3xx response: an ApiError with the status only.
 const redirectStatusError = (status, requestId) => new ApiError(status, statusOnlyBody(status, requestId));
