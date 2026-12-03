@@ -1,8 +1,10 @@
 import { Checkout } from '../../src/index.js';
 import { ApiError } from '../../src/services/errors.js';
+import { AXIOS_HEADER_GROUPS } from '../../src/services/http.js';
 import { expect } from 'chai';
 import nock from 'nock';
 import { AxiosHeaders } from 'axios';
+import methodList from 'axios/unsafe/core/methodList.js';
 import vm from 'vm';
 
 const SK = 'sk_test_0b9b5db6-f223-49d0-b68f-f6643dd4f808';
@@ -252,14 +254,69 @@ const capturePatch = () => capture('PATCH', INSTRUMENT_PATH, { id: INSTRUMENT })
             expect(seen.body).to.deep.equal({ label: 'Renamed account' });
         });
 
+        it('sends the ifMatch parameter as the only If-Match header whatever the configured if-match', async () => {
+            const seen = capturePatch();
+
+            await client({ headers: { 'if-match': '"stale"' } }).platforms.updatePaymentInstrumentDetails(
+                ENTITY,
+                INSTRUMENT,
+                { label: 'Renamed account' },
+                '"Y3Y9MCZydj0w"'
+            );
+
+            expect(seen.headers['if-match']).to.equal('"Y3Y9MCZydj0w"');
+        });
+
         it('sends body.headers only inside the body, not as the If-Match header', async () => {
             const seen = capturePatch();
             const body = { label: 'Renamed account', headers: { 'if-match': '"Y3Y9MCZydj0w"' } };
 
-            await update(body);
+            await warningsDuring(() => update(body));
 
             expect(seen.headers).to.not.have.property('if-match');
             expect(seen.body).to.deep.equal(body);
+        });
+
+        const warningsDuring = async (action) => {
+            const warnings = [];
+            const original = process.emitWarning;
+            process.emitWarning = (warning) => warnings.push(String(warning));
+            try {
+                await action();
+            } finally {
+                process.emitWarning = original;
+            }
+            return warnings;
+        };
+
+        [undefined, null].forEach((ifMatch) => {
+            it(`warns once and sends no If-Match when ifMatch is ${ifMatch} and body.headers holds an if-match`, async () => {
+                const seen = capturePatch();
+                const body = { label: 'Renamed account', headers: { 'If-Match': '"Y3Y9MCZydj0w"' } };
+
+                const warnings = await warningsDuring(() => update(body, ifMatch));
+
+                expect(warnings).to.have.lengthOf(1);
+                expect(warnings[0]).to.include('ifMatch');
+                expect(warnings[0]).to.not.include('Y3Y9MCZydj0w');
+                expect(seen.headers).to.not.have.property('if-match');
+                expect(seen.body).to.deep.equal(body);
+            });
+        });
+
+        [
+            [{ label: 'Renamed account' }, undefined],
+            [{ label: 'Renamed account', headers: { 'X-Other': 'value' } }, undefined],
+            [{ label: 'Renamed account', headers: 'if-match' }, undefined],
+            [{ label: 'Renamed account', headers: { 'if-match': '"Y3Y9MCZydj0w"' } }, '"Y3Y9MCZydj0w"'],
+        ].forEach(([body, ifMatch], index) => {
+            it(`does not warn without an if-match in body.headers or with ifMatch given (${index + 1})`, async () => {
+                capturePatch();
+
+                const warnings = await warningsDuring(() => update(body, ifMatch));
+
+                expect(warnings).to.deep.equal([]);
+            });
         });
 
         [undefined, null].forEach((ifMatch) => {
@@ -322,5 +379,11 @@ const capturePatch = () => capture('PATCH', INSTRUMENT_PATH, { id: INSTRUMENT })
             expect([first.headers['if-match'], second.headers['if-match']]).to.deep.equal(['"e1"', '"e2"']);
             expect(nock.isDone()).to.equal(true);
         });
+    });
+});
+
+describe('axios header groups', () => {
+    it('covers every axios method header group and common', () => {
+        expect(AXIOS_HEADER_GROUPS).to.include.members([...methodList, 'common']);
     });
 });

@@ -58,7 +58,7 @@ function buildJsonResponse(response) {
 
 // axios reads `common` and per-method keys of the request headers as header groups and merges
 // them with the headers (axios lib/core/Axios.js, lib/core/methodList.js).
-const AXIOS_HEADER_GROUPS = ['common', 'get', 'delete', 'head', 'options', 'post', 'put', 'patch', 'purge', 'link', 'unlink', 'query'];
+export const AXIOS_HEADER_GROUPS = ['common', 'get', 'delete', 'head', 'options', 'post', 'put', 'patch', 'purge', 'link', 'unlink', 'query'];
 
 // Replaces every object under a header group key (in any case, as axios merges the keys) with a
 // plain copy without the given names (compared as axios compares them), read once, so no group

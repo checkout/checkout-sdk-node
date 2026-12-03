@@ -1,12 +1,21 @@
 import { determineError } from '../../services/errors.js';
 import { get, patch, post } from '../../services/http.js';
-import { buildQueryParams, encodePathSegment } from '../../services/utils.js';
+import { buildQueryParams, encodePathSegment, setHeader } from '../../services/utils.js';
 
 // Path segments appended to the API base (config.host).
 const ACCOUNTS_PATH = 'accounts';
 const ENTITIES_PATH = 'entities';
 const INSTRUMENTS_PATH = 'instruments';
 const PAYMENT_INSTRUMENTS_PATH = 'payment-instruments';
+
+// Whether a request body still carries an if-match key in body.headers, the form earlier versions
+// read the ETag from; it is only detected, to warn, never sent as a header.
+const hasIfMatchInBodyHeaders = (body) =>
+    body !== null &&
+    typeof body === 'object' &&
+    body.headers !== null &&
+    typeof body.headers === 'object' &&
+    Object.keys(body.headers).some((name) => name.trim().toLowerCase() === 'if-match');
 
 /**
  * Payment instruments for sub-entities (payouts).
@@ -50,27 +59,35 @@ export default class PaymentInstruments {
      * 428 Precondition Required, and with a stale one with 412 Precondition Failed. Pass the ETag
      * from the ETag header of the GET in ifMatch. The body is sent as it is, as JSON; none of its
      * keys is sent as an HTTP header.
-     *  - body.label: [Optional] string, 1 to 50 characters. A reference that you can use to identify
-     *    the payment instrument.
-     *  - body.default: [Optional] boolean. Deprecated by the API: for scheduled payouts the first
-     *    payment instrument created for a currency is used; to change it, update the payout
-     *    schedule.
+     *  - body.label: string. A reference that you can use to identify the payment instrument.
+     *    [Optional] max 50 characters, min 1 characters.
+     *  - body.default: boolean. Whether the payment instrument should be set as the default payout
+     *    destination. [Optional] Deprecated by the API: for ad-hoc payouts the payment instrument is
+     *    given in the payout request; for scheduled payouts the first payment instrument created for
+     *    a currency is used; to change it, update the payout schedule.
      *
      * @param {string} entityId Sub-entity id.
      * @param {string} id Payment instrument's id.
      * @param {Object} body The update, as described above.
      * @param {string} ifMatch The ETag of the payment instrument (e.g. Y3Y9MCZydj0w), sent as the
-     *   If-Match header; [Required] by the API. Not sent when undefined or null.
+     *   If-Match header; [Required] by the API: without it (undefined or null) no If-Match header is
+     *   sent, the API answers 428, and a warning is emitted when body.headers holds an if-match.
      * @return {Promise<Object>} A promise to the Platforms response: the instrument id and _links.
      * @throws {ValueError} If entityId or id is undefined, null, empty, "." or "..", or contains
      * "/", "\", an ASCII control character or an unpaired surrogate.
      */
     async updatePaymentInstrumentDetails(entityId, id, body, ifMatch) {
         try {
-            const config =
-                ifMatch === undefined || ifMatch === null
-                    ? this.config
-                    : { ...this.config, headers: { ...(this.config.headers || {}), 'If-Match': ifMatch } };
+            const ifMatchGiven = ifMatch !== undefined && ifMatch !== null;
+            if (!ifMatchGiven && hasIfMatchInBodyHeaders(body)) {
+                process.emitWarning(
+                    'updatePaymentInstrumentDetails: body.headers is sent only inside the request body, ' +
+                        'not as HTTP headers. Pass the ETag in the ifMatch parameter to send the If-Match header.'
+                );
+            }
+            const config = ifMatchGiven
+                ? { ...this.config, headers: setHeader({ ...(this.config.headers || {}) }, 'If-Match', ifMatch) }
+                : this.config;
 
             const response = await patch(
                 this.config.httpClient,
