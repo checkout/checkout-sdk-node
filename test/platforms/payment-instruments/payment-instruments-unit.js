@@ -139,7 +139,8 @@ describe('Platforms - Payment Instruments', () => {
         const instrument = await cko.platforms.updatePaymentInstrumentDetails(
             'ent_wxglze3wwywujg4nna5fb7ldli',
             'ppi_qn4nis4k3ykpzzu7cvtuvhqqga',
-            { label: 'Renamed account', headers: { 'if-match': '"Y3Y9MCZydj0w"' } }
+            { label: 'Renamed account' },
+            '"Y3Y9MCZydj0w"'
         );
 
         expect(instrument.id).to.equal('ppi_qn4nis4k3ykpzzu7cvtuvhqqga');

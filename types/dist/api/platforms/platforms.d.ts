@@ -25,7 +25,7 @@ export default class Platforms {
     updateSubEntityDetails: (id: string, body: OnboardSubEntityRequest, schemaVersion?: string) => Promise<Object>;
     reinviteSubEntityMember: (entityId: string, userId: string, body: Object) => Promise<Object>;
     getPaymentInstrumentDetails: (entityId: string, id: string) => Promise<Object>;
-    updatePaymentInstrumentDetails: (entityId: string, id: string, body: Object) => Promise<Object>;
+    updatePaymentInstrumentDetails: (entityId: string, id: string, body: Object, ifMatch: string) => Promise<Object>;
     createPaymentInstrument: (id: string, body: Object) => Promise<Object>;
     addPaymentInstrument: (id: string, body: Object) => Promise<Object>;
     queryPaymentInstruments: (id: string, status?: string) => Promise<Object>;

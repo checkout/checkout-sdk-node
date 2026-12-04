@@ -69,3 +69,21 @@ export const encodePathSegment = (value, name) => {
 
     return encodeURIComponent(segment);
 };
+
+/**
+ * Set a header so that it is the only one of its name: another configured header with the same
+ * name, as HTTP clients compare names, is removed first.
+ *
+ * @param {Object} headers Plain object of headers, changed in place.
+ * @param {string} name The header name, in the case to send.
+ * @param {*} value The header value.
+ * @return {Object} The same headers object.
+ */
+export const setHeader = (headers, name, value) => {
+    const lowerName = name.toLowerCase();
+    Object.keys(headers)
+        .filter((key) => key.trim().toLowerCase() === lowerName)
+        .forEach((key) => delete headers[key]);
+    headers[name] = value;
+    return headers;
+};

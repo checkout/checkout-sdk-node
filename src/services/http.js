@@ -8,6 +8,7 @@ import {
     SANDBOX_ACCESS_URL,
 } from '../config.js';
 import Environment from '../Environment.js';
+import { setHeader } from './utils.js';
 import { ApiError, ApiTimeout, AuthenticationError, determineError } from './errors.js';
 
 import pjson from '../../package.json' with { type: 'json' };
@@ -55,27 +56,60 @@ function buildJsonResponse(response) {
     });
 }
 
+// axios reads `common` and per-method keys of the request headers as header groups and merges
+// them with the headers (axios lib/core/Axios.js, lib/core/methodList.js).
+export const AXIOS_HEADER_GROUPS = ['common', 'get', 'delete', 'head', 'options', 'post', 'put', 'patch', 'purge', 'link', 'unlink', 'query'];
+
+// Replaces every object under a header group key (in any case, as axios merges the keys) with a
+// plain copy without the given names (compared as axios compares them), read once, so no group
+// can change the headers the SDK sets, whatever kind of object it is.
+const withoutNamesInGroups = (headers, names) => {
+    Object.keys(headers)
+        .filter((key) => AXIOS_HEADER_GROUPS.includes(key.toLowerCase()))
+        .filter((key) => headers[key] !== null && typeof headers[key] === 'object')
+        .forEach((key) => {
+            headers[key] = Object.fromEntries(
+                Object.entries(headers[key]).filter(([name]) => !names.includes(name.trim().toLowerCase()))
+            );
+        });
+    return headers;
+};
+
+/**
+ * Headers of an API request: the configured headers (options.headers and the ones SDK methods
+ * add from their parameters) and the SDK's own. The request body is never read for headers: a
+ * body is only ever sent as the body.
+ *
+ * @param {Object} config SDK configuration.
+ * @param {Object} [request] Request body; only the multipart form the SDK builds for file uploads
+ *   (config.formData) adds its content type.
+ * @param {string} authHeader Authorization value.
+ * @param {string} [idempotencyKey] Cko-Idempotency-Key value.
+ * @return {Object} The headers. Authorization, Content-Type (multipart and text/csv included) and
+ *   Cko-Idempotency-Key, when the SDK sets them, are the SDK's values whatever the configured
+ *   headers hold; a configured Cko-Idempotency-Key is kept when no idempotency key is passed.
+ */
 function getRequestHeaders(config, request, authHeader, idempotencyKey) {
-    let headers = {
+    const headers = {
         ...config.headers,
-        Authorization: authHeader,
         'Cache-Control': 'no-cache',
         pragma: 'no-cache',
         'user-agent': `checkout-sdk-node/${pjson.version}`,
     };
-
-    if (request && request.headers) {
-        headers = { ...headers, ...request.headers };
-    }
+    withoutNamesInGroups(
+        headers,
+        idempotencyKey === undefined ? ['authorization', 'content-type'] : ['authorization', 'content-type', 'cko-idempotency-key']
+    );
+    setHeader(headers, 'Authorization', authHeader);
 
     if (!config.formData) {
-        headers['Content-Type'] = config.csv ? 'text/csv' : 'application/json';
+        setHeader(headers, 'Content-Type', config.csv ? 'text/csv' : 'application/json');
     } else if (request && typeof request.getHeaders === 'function') {
-        headers = { ...headers, ...request.getHeaders() };
+        Object.entries(request.getHeaders()).forEach(([name, value]) => setHeader(headers, name, value));
     }
 
     if (idempotencyKey !== undefined) {
-        headers['Cko-Idempotency-Key'] = idempotencyKey;
+        setHeader(headers, 'Cko-Idempotency-Key', idempotencyKey);
     }
 
     return headers;

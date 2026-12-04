@@ -70,8 +70,9 @@ export default class Platforms {
         return this.paymentInstruments.getPaymentInstrumentDetails(entityId, id);
     }
 
-    async updatePaymentInstrumentDetails(entityId, id, body) {
-        return this.paymentInstruments.updatePaymentInstrumentDetails(entityId, id, body);
+    /** Update a payment instrument's details, with its ETag in ifMatch. See PaymentInstruments.updatePaymentInstrumentDetails. */
+    async updatePaymentInstrumentDetails(entityId, id, body, ifMatch) {
+        return this.paymentInstruments.updatePaymentInstrumentDetails(entityId, id, body, ifMatch);
     }
 
     async createPaymentInstrument(id, body) {
