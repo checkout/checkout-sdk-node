@@ -46,7 +46,7 @@
     "form-data": "^4.0.6"
   },
   "devDependencies": {
-    "@babel/cli": "^7.28.3",
+    "@babel/cli": "^8.1.5",
     "@babel/core": "^7.29.6",
     "@babel/node": "^7.28.0",
     "@babel/preset-env": "^7.28.3",
