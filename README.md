@@ -278,9 +278,9 @@ const ckoWithAgent = new Checkout('sk_sbox_...', {
 
 ### Prefix Requirements
 
-- Must be alphanumeric (lowercase letters and numbers only)
+- Must be lowercase letters and numbers only, optionally prefixed with `pl-` for Private Link
 - Typically 8 characters (first 8 of your client_id)
-- No special characters, spaces, or uppercase letters
+- No other special characters, spaces, or uppercase letters
 - Obtain from Dashboard or contact your account manager
 
 ### Base URL Formats

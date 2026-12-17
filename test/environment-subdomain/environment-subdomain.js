@@ -58,7 +58,7 @@ describe('EnvironmentSubdomain', () => {
             expect(live.getOAuthAuthorizationApi()).to.equal('https://vkuhvk4v.access.checkout.com/connect/token');
         });
 
-        it('should keep the pl- prefix on a prefix that only starts with pl', () => {
+        it('should leave a subdomain that starts with pl but has no hyphen unchanged', () => {
             const envSubdomain = new EnvironmentSubdomain(sandboxEnvironment, 'plabc123');
 
             expect(envSubdomain.getCheckoutApi()).to.equal('https://plabc123.api.sandbox.checkout.com');

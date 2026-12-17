@@ -9,6 +9,11 @@ import Environment from './Environment';
  * built from the subdomain without it.
  */
 export default class EnvironmentSubdomain {
+    /**
+     * @param environment the base environment (sandbox or live)
+     * @param subdomain the merchant-specific subdomain, optionally prefixed with `pl-` for Private Link
+     * @throws ValueError if the subdomain is not a valid merchant-specific subdomain
+     */
     constructor(environment: Environment, subdomain: string);
     
     environment: Environment;
@@ -31,10 +36,20 @@ export default class EnvironmentSubdomain {
 
     /**
      * Validates if a subdomain string follows the required pattern.
-     * Must be alphanumeric (lowercase letters and numbers only).
+     * Must be lowercase letters and numbers only, optionally prefixed with `pl-` for Private Link.
      */
     static isValidSubdomain(subdomain: string): boolean;
 
+    /**
+     * Creates an EnvironmentSubdomain for the sandbox environment.
+     * @param subdomain the merchant-specific subdomain, optionally prefixed with `pl-` for Private Link
+     * @throws ValueError if the subdomain is not a valid merchant-specific subdomain
+     */
     static sandbox(subdomain: string): EnvironmentSubdomain;
+    /**
+     * Creates an EnvironmentSubdomain for the live environment.
+     * @param subdomain the merchant-specific subdomain, optionally prefixed with `pl-` for Private Link
+     * @throws ValueError if the subdomain is not a valid merchant-specific subdomain
+     */
     static live(subdomain: string): EnvironmentSubdomain;
 }
