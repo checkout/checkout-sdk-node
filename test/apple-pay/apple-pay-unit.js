@@ -100,7 +100,7 @@ describe('Apple Pay', () => {
         expect(result).to.be.undefined;
     });
 
-    it('should throw AuthenticationError enrolling merchant', async () => {
+    it('should throw AuthenticationError enrolling', async () => {
         nock('https://123456789.access.sandbox.checkout.com')
             .post('/connect/token')
             .reply(201, {
@@ -120,9 +120,10 @@ describe('Apple Pay', () => {
                 subdomain: '123456789'
             });
 
-            const result = await cko.applePay.enroll({
+            await cko.applePay.enroll({
                 domain: 'https://example.com',
             });
+            expect.fail('Should have thrown AuthenticationError');
         } catch (err) {
             expect(err).to.be.instanceOf(AuthenticationError);
         }

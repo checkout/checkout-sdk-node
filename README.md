@@ -59,7 +59,7 @@ The official Node.js SDK for [Checkout.com](https://www.checkout.com) payment ga
 
 ### Subdomain value
 
-Requests must be made through your merchant-specific subdomain (MSSD): the first 8 characters of your client ID (excluding `cli_`). For example, if your client ID is `cli_vkuhvk4vjn2edkps7dfsq6emqm`, your subdomain is `vkuhvk4v`, and the SDK sends requests to `https://vkuhvk4v.api.checkout.com`. Private Link merchants use their `pl-` prefixed subdomain (for example `pl-vkuhvk4v`), which the SDK also accepts. See [Base URLs](https://api-reference.checkout.com/#section/Base-URLs) and [API endpoints](https://www.checkout.com/docs/developer-resources/api/api-endpoints) for further details, and for where to find your unique client ID.
+Requests must be made through your merchant-specific subdomain (MSSD): the first 8 characters of your client ID (excluding `cli_`). For example, if your client ID is `cli_vkuhvk4vjn2edkps7dfsq6emqm`, your subdomain is `vkuhvk4v`, and the SDK sends requests to `https://vkuhvk4v.api.checkout.com`. Private Link merchants use their `pl-` prefixed subdomain (for example `pl-vkuhvk4v`), which the SDK also accepts. The `pl-` prefix applies to the API host only: the OAuth token request goes to the subdomain without it (for example `https://vkuhvk4v.access.checkout.com/connect/token`). See [Base URLs](https://api-reference.checkout.com/#section/Base-URLs) and [API endpoints](https://www.checkout.com/docs/developer-resources/api/api-endpoints) for further details, and for where to find your unique client ID.
 
 # :rocket: Install
 
@@ -278,9 +278,9 @@ const ckoWithAgent = new Checkout('sk_sbox_...', {
 
 ### Prefix Requirements
 
-- Must be alphanumeric (lowercase letters and numbers only)
+- Must be lowercase letters and numbers only, optionally prefixed with `pl-` for Private Link
 - Typically 8 characters (first 8 of your client_id)
-- No special characters, spaces, or uppercase letters
+- No other special characters, spaces, or uppercase letters
 - Obtain from Dashboard or contact your account manager
 
 ### Base URL Formats

@@ -93,6 +93,8 @@ type options = {
     /**
      * Your merchant-specific subdomain (MSSD): the first 8 characters of your client ID.
      * Required, unless you explicitly opt out with `useLegacyDomain`.
+     * Private Link: pass `pl-<prefix>`; the API calls keep it and the OAuth token request uses
+     * the subdomain without it.
      */
     subdomain?: string;
     /**

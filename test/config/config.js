@@ -1,5 +1,6 @@
 import { Checkout } from '../../src/index.js';
 import { expect } from 'chai';
+import nock from 'nock';
 
 const SK = 'sk_test_0b9b5db6-f223-49d0-b68f-f6643dd4f808';
 
@@ -313,5 +314,43 @@ describe('NAS oAuth', () => {
     it('it accepts NAS sandbox sk and it sets the environment accordingly', () => {
         const cko = new Checkout('sk_sbox_fghjovernsi764jybiuogokg7xz', { subdomain: 'test' });
         expect(cko.config.host).to.equal('https://test.api.sandbox.checkout.com');
+    });
+});
+
+describe('Private Link subdomain', () => {
+    beforeEach(() => {
+        nock.disableNetConnect();
+    });
+
+    afterEach(() => {
+        nock.cleanAll();
+        nock.enableNetConnect();
+    });
+
+    it('should request the OAuth token without the pl- prefix and call the API with it', async () => {
+        const token = nock('https://vkuhvk4v.access.sandbox.checkout.com')
+            .post('/connect/token')
+            .reply(201, {
+                access_token: 'test_access_token',
+                expires_in: 3600,
+                token_type: 'Bearer',
+                scope: 'gateway',
+            });
+        const api = nock('https://pl-vkuhvk4v.api.sandbox.checkout.com')
+            .get('/payments/pay_mbabizu24mvu3mela5njyhpit4')
+            .reply(200, { id: 'pay_mbabizu24mvu3mela5njyhpit4' });
+
+        const cko = new Checkout('2p7YQ37fHiRr8O6lQAikl8enICesB1dvAJrpmE2nZfEOpxzE-', {
+            client: 'ack_vvzhoai466su3j3vbxb47ts5oe',
+            scope: ['gateway'],
+            environment: 'sandbox',
+            subdomain: 'pl-vkuhvk4v',
+        });
+
+        const payment = await cko.payments.get('pay_mbabizu24mvu3mela5njyhpit4');
+
+        expect(payment.id).to.equal('pay_mbabizu24mvu3mela5njyhpit4');
+        expect(token.isDone()).to.be.true;
+        expect(api.isDone()).to.be.true;
     });
 });
