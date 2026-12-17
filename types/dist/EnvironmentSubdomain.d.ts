@@ -3,16 +3,24 @@ import Environment from './Environment';
 /**
  * EnvironmentSubdomain class - handles environment URLs with subdomain support
  * Takes an Environment and applies subdomain transformation
+ *
+ * The subdomain is prepended to both the API host and the OAuth token host. A Private Link
+ * `pl-` prefix (for example `pl-vkuhvk4v`) applies to the API host only: the token URL is
+ * built from the subdomain without it.
  */
 export default class EnvironmentSubdomain {
     constructor(environment: Environment, subdomain: string);
     
     environment: Environment;
     subdomain: string;
+    /** API base URL, with the subdomain as given (including a Private Link `pl-` prefix). */
     checkoutApi: string;
+    /** OAuth token URL. A Private Link `pl-` prefix applies to the API host only, so it is not part of this URL. */
     oAuthAuthorizationApi: string;
 
+    /** API base URL, with the subdomain as given (including a Private Link `pl-` prefix). */
     getCheckoutApi(): string;
+    /** OAuth token URL. A Private Link `pl-` prefix applies to the API host only, so it is not part of this URL. */
     getOAuthAuthorizationApi(): string;
 
     /**

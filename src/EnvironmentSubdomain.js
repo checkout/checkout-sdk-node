@@ -2,25 +2,55 @@
  * EnvironmentSubdomain class - handles environment URLs with subdomain support
  * Similar to Java SDK EnvironmentSubdomain class
  * Takes an Environment and applies subdomain transformation
+ *
+ * The subdomain is prepended to both the API host and the OAuth token host. A Private Link
+ * `pl-` prefix (for example `pl-vkuhvk4v`) applies to the API host only: the token URL is
+ * built from the subdomain without it, because Private Link covers only the API host.
  */
 
 import Environment from './Environment.js';
 import { ValueError } from './services/errors.js';
+
+const PRIVATE_LINK_PREFIX = 'pl-';
+
+/**
+ * Removes a leading Private Link pl- prefix. A subdomain that fails validation is returned
+ * unchanged, so the caller still reports it with the usual error.
+ *
+ * @param {string} subdomain - the subdomain as given
+ * @return {string} the subdomain without a leading pl- prefix
+ */
+function withoutPrivateLinkPrefix(subdomain) {
+    return EnvironmentSubdomain.isValidSubdomain(subdomain) && subdomain.startsWith(PRIVATE_LINK_PREFIX)
+        ? subdomain.slice(PRIVATE_LINK_PREFIX.length)
+        : subdomain;
+}
 
 export default class EnvironmentSubdomain {
     constructor(environment, subdomain) {
         this.environment = environment;
         this.subdomain = subdomain;
         
-        // Apply subdomain transformation to both URLs
+        // Apply subdomain transformation to both URLs. The API URL keeps the subdomain as given
+        // (validated first); the token URL drops a Private Link pl- prefix.
         this.checkoutApi = EnvironmentSubdomain.createUrlWithSubdomain(environment.getCheckoutApi(), subdomain);
-        this.oAuthAuthorizationApi = EnvironmentSubdomain.createUrlWithSubdomain(environment.getOAuthAuthorizationApi(), subdomain);
+        this.oAuthAuthorizationApi = EnvironmentSubdomain.createUrlWithSubdomain(
+            environment.getOAuthAuthorizationApi(),
+            withoutPrivateLinkPrefix(subdomain)
+        );
     }
 
+    /**
+     * @return {string} the API base URL, with the subdomain as given (including a Private Link pl- prefix)
+     */
     getCheckoutApi() {
         return this.checkoutApi;
     }
 
+    /**
+     * @return {string} the OAuth token URL. A Private Link pl- prefix applies to the API host
+     * only, so it is not part of this URL.
+     */
     getOAuthAuthorizationApi() {
         return this.oAuthAuthorizationApi;
     }

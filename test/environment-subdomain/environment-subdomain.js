@@ -30,7 +30,49 @@ describe('EnvironmentSubdomain', () => {
             expect(envSubdomain.subdomain).to.equal('merchant123');
             expect(envSubdomain.getCheckoutApi()).to.equal('https://merchant123.api.checkout.com');
             expect(envSubdomain.getOAuthAuthorizationApi()).to.equal('https://merchant123.access.checkout.com/connect/token');
-            expect(envSubdomain.getOAuthAuthorizationApi()).to.equal('https://merchant123.access.checkout.com/connect/token');
+        });
+
+        it('should keep the Private Link pl- prefix off the token URL for sandbox', () => {
+            const envSubdomain = new EnvironmentSubdomain(sandboxEnvironment, 'pl-vkuhvk4v');
+
+            expect(envSubdomain.subdomain).to.equal('pl-vkuhvk4v');
+            expect(envSubdomain.getCheckoutApi()).to.equal('https://pl-vkuhvk4v.api.sandbox.checkout.com');
+            expect(envSubdomain.getOAuthAuthorizationApi()).to.equal('https://vkuhvk4v.access.sandbox.checkout.com/connect/token');
+        });
+
+        it('should keep the Private Link pl- prefix off the token URL for live', () => {
+            const envSubdomain = new EnvironmentSubdomain(liveEnvironment, 'pl-vkuhvk4v');
+
+            expect(envSubdomain.subdomain).to.equal('pl-vkuhvk4v');
+            expect(envSubdomain.getCheckoutApi()).to.equal('https://pl-vkuhvk4v.api.checkout.com');
+            expect(envSubdomain.getOAuthAuthorizationApi()).to.equal('https://vkuhvk4v.access.checkout.com/connect/token');
+        });
+
+        it('should use the same prefix on both hosts without Private Link for sandbox and live', () => {
+            const sandbox = new EnvironmentSubdomain(sandboxEnvironment, 'vkuhvk4v');
+            const live = new EnvironmentSubdomain(liveEnvironment, 'vkuhvk4v');
+
+            expect(sandbox.getCheckoutApi()).to.equal('https://vkuhvk4v.api.sandbox.checkout.com');
+            expect(sandbox.getOAuthAuthorizationApi()).to.equal('https://vkuhvk4v.access.sandbox.checkout.com/connect/token');
+            expect(live.getCheckoutApi()).to.equal('https://vkuhvk4v.api.checkout.com');
+            expect(live.getOAuthAuthorizationApi()).to.equal('https://vkuhvk4v.access.checkout.com/connect/token');
+        });
+
+        it('should keep the pl- prefix on a prefix that only starts with pl', () => {
+            const envSubdomain = new EnvironmentSubdomain(sandboxEnvironment, 'plabc123');
+
+            expect(envSubdomain.getCheckoutApi()).to.equal('https://plabc123.api.sandbox.checkout.com');
+            expect(envSubdomain.getOAuthAuthorizationApi()).to.equal('https://plabc123.access.sandbox.checkout.com/connect/token');
+        });
+
+        it('should reject an invalid subdomain before removing the pl- prefix', () => {
+            const expectedMessage =
+                'invalid environment subdomain - provide your merchant-specific subdomain, ' +
+                'typically your client ID excluding the cli_ prefix, see ' +
+                'https://api-reference.checkout.com/#section/Base-URLs';
+
+            expect(() => new EnvironmentSubdomain(sandboxEnvironment, 'pl-')).to.throw(ValueError, expectedMessage);
+            expect(() => new EnvironmentSubdomain(liveEnvironment, 'pl-ABC')).to.throw(ValueError, expectedMessage);
         });
     });
 
