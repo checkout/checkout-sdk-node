@@ -1,5 +1,5 @@
 /**
- * Error raised for pre-api value validation
+ * Error raised when an API request times out
  *
  * @export
  * @class ApiTimeout
@@ -83,10 +83,10 @@ export class NotFoundError extends Error {
 }
 
 /**
- * ValidationError
+ * ErrorWithBody
  *
  * @export
- * @class ValidationError
+ * @class ErrorWithBody
  * @extends {Error}
  */
 export class ErrorWithBody extends Error {
@@ -145,7 +145,7 @@ export class BadGateway extends Error {
  * ApiError
  *
  * @export
- * @class HttpError
+ * @class ApiError
  * @extends {Error}
  */
 export class ApiError extends Error {
